@@ -543,6 +543,24 @@ footer a:hover { color: var(--text); }
   color: var(--text);
   text-decoration: underline;
 }
+.repo-link {
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.repo-link:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+
+.branch {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 /* ============================================================
    USER-SPECIFIC
    ============================================================ */
