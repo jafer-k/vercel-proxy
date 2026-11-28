@@ -43,9 +43,15 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: `Server misconfigured: ${envName} is not set` });
   }
 
+  // projectId is required — it moves to the path
+  const projectId = String(req.query.projectId || '').trim();
+  if (!projectId) {
+    return res.status(400).json({ error: 'projectId is required' });
+  }
+
   const allowedParams = [
-    'search', 'projectId', 'ids', 'exclude_ids', 'exclude-ids',
-    'exclude_projectId', 'exclude-projectId', 'teamId', 'slug'
+    'search', 'ids', 'exclude_ids',
+    'exclude_projectId', 'teamId', 'slug'
   ];
 
   const params = new URLSearchParams();
@@ -60,7 +66,7 @@ export default async function handler(req, res) {
   }
 
   const queryString = params.toString();
-  const vercelUrl = `https://api.vercel.com/v1/env${queryString ? `?${queryString}` : ''}`;
+  const vercelUrl = `https://api.vercel.com/v9/projects/${encodeURIComponent(projectId)}/env${queryString ? `?${queryString}` : ''}`;
 
   try {
     const upstream = await fetch(vercelUrl, {
