@@ -64,7 +64,8 @@ export default async function handler(req, res) {
       params.append(key, value);
     }
   }
-
+  
+  params.set('decrypt', 'true');
   const queryString = params.toString();
   const vercelUrl = `https://api.vercel.com/v9/projects/${encodeURIComponent(projectId)}/env${queryString ? `?${queryString}` : ''}`;
 
