@@ -1,9 +1,10 @@
+import { getAccounts, tokenForAccount } from './_accounts.js';
+
 export default async function handler(req, res) {
-  // CORS preflight
   if (req.method === 'OPTIONS') {
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Api-Key');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Api-Key, X-Account');
     return res.status(200).end();
   }
 
@@ -11,7 +12,7 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  // ---- 1. Gate: API key must match process.env.API_KEY ----
+  // ---- 1. API key gate ----
   const expectedKey = process.env.API_KEY;
   if (!expectedKey) {
     return res.status(500).json({ error: 'Server misconfigured: API_KEY is not set' });
@@ -28,21 +29,34 @@ export default async function handler(req, res) {
     return res.status(401).json({ error: 'Unauthorized: invalid API key' });
   }
 
-  // ---- 2. Vercel token comes from the server environment only ----
-  const token = process.env.MY_VERCEL_TOKEN;
-  if (!token) {
-    return res.status(500).json({ error: 'Server misconfigured: MY_VERCEL_TOKEN is not set' });
+  // ---- 2. Selected account from X-Account ----
+  const account = String(req.headers['x-account'] || '').trim();
+  if (!account) {
+    return res.status(400).json({ error: 'Missing X-Account header' });
   }
 
-  // ---- 3. Forward request ----
-  const allowed = [
+  const allowed = getAccounts();
+  if (!allowed.includes(account)) {
+    return res.status(404).json({ error: 'account not found' });
+  }
+
+  // ---- 3. Resolve token for that account ----
+  const { envName, token } = tokenForAccount(account);
+  if (!token) {
+    return res.status(500).json({
+      error: `Server misconfigured: ${envName} is not set`
+    });
+  }
+
+  // ---- 4. Forward whitelisted params ----
+  const allowedParams = [
     'app', 'from', 'limit', 'projectId', 'projectIds', 'target', 'to',
     'users', 'since', 'until', 'state', 'rollbackCandidate', 'branch',
     'sha', 'teamId', 'slug'
   ];
 
   const params = new URLSearchParams();
-  for (const key of allowed) {
+  for (const key of allowedParams) {
     const value = req.query[key];
     if (value === undefined || value === null || value === '') continue;
     if (Array.isArray(value)) {
