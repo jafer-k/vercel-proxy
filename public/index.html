@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Vercel Deployments Proxy</title>
   <style>
     :root {
@@ -381,6 +381,38 @@
     }
 
     @keyframes spin { to { transform: rotate(360deg); } }
+    .field input,
+.field select {
+  width: 100%;
+  padding: 4px 8px;           /* same for both, no vertical split */
+  font-size: 12px;
+  font-family: var(--font);
+  line-height: 18px;          /* identical text box for both */
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  outline: none;
+  box-sizing: border-box;
+  -webkit-appearance: none;   /* strip native control */
+  appearance: none;
+  transition: border-color 0.15s;
+}
+
+/* select needs right room for the chevron */
+.field select {
+  padding-right: 24px;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%238f8f8f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'/></svg>");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+  background-size: 10px;
+  cursor: pointer;
+}
+
+.field input:focus,
+.field select:focus { border-color: var(--muted); }
+
+.field input::placeholder { color: #555; }
   </style>
 </head>
 <body>
