@@ -53,7 +53,7 @@ form.addEventListener('submit', (e) => {
       lastData = data;
       jsonBtn.disabled = false;
       modal.open(data, `Response · ${account}`);
-      const list = Array.isArray(data.data) ? data.data : [];
+      const list = Array.isArray(data.envs) ? data.envs : [];
       countEl.textContent = `${list.length} var${list.length === 1 ? '' : 's'}`;
       resultsEl.innerHTML = list.length
         ? list.map(renderEnvCard).join('')
