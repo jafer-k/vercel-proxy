@@ -61,17 +61,27 @@ export async function loadAccounts(apiKey, { accountEl, dot, statusText }) {
 }
 
 /* ---- Bootstrap: restore key + wire blur listener ---- */
-export function bootstrapApp({ apiKeyEl, accountEl, dot, statusText }) {
+export function bootstrapApp({ apiKeyEl, accountEl, dot, statusText, onAccountsLoaded }) {
   const savedApiKey = localStorage.getItem(API_KEY_STORE);
   if (savedApiKey) {
     apiKeyEl.value = savedApiKey;
-    loadAccounts(savedApiKey, { accountEl, dot, statusText });
+    loadAccounts(savedApiKey, { accountEl, dot, statusText }).then(() => {
+      if (typeof onAccountsLoaded === 'function') {
+        onAccountsLoaded(accountEl.value);
+      }
+    });
   } else {
     accountEl.innerHTML = '<option value="">Enter API key first</option>';
   }
   apiKeyEl.addEventListener('blur', () => {
     const k = apiKeyEl.value.trim();
-    if (k) loadAccounts(k, { accountEl, dot, statusText });
+    if (k) {
+      loadAccounts(k, { accountEl, dot, statusText }).then(() => {
+        if (typeof onAccountsLoaded === 'function') {
+          onAccountsLoaded(accountEl.value);
+        }
+      });
+    }
   });
 }
 
