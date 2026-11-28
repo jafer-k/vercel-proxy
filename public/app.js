@@ -9,6 +9,28 @@ const $ = (s) => document.querySelector(s);
   const submitLabel = $('#submitLabel');
   const clearBtn = $('#clearBtn');
   const accountEl = $('#account');
+const jsonModal = $('#jsonModal');
+const jsonViewer = $('#jsonViewer');
+const jsonModalClose = $('#jsonModalClose');
+
+function openJsonModal(data, title = 'Response JSON') {
+  $('#jsonModalTitle').textContent = title;
+  jsonViewer.textContent = typeof data === 'string'
+    ? data
+    : JSON.stringify(data, null, 2);
+  jsonModal.showModal();
+}
+
+jsonModalClose.addEventListener('click', () => jsonModal.close());
+
+// Close when clicking the backdrop (dialog itself, not the shell)
+jsonModal.addEventListener('click', (e) => {
+  if (e.target === jsonModal) jsonModal.close();
+});
+
+// Optional: reset scroll position each open
+jsonModal.addEventListener('close', () => { jsonViewer.scrollTop = 0; });
+
 
   const API_KEY_STORE = 'vercel_proxy_api_key';
   const ACCOUNT_STORE = 'vercel_proxy_account';
