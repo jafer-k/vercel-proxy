@@ -33,7 +33,7 @@ function fmtTime(ms) {
   });
 }
 
-function renderCard(d) {
+function renderCardOLD(d) {
   const url = d.url ? `https://${d.url}` : null;
   const commitMsg = (d.meta && typeof d.meta === 'object' && d.meta.githubCommitMessage) || null;
   return `
@@ -55,6 +55,34 @@ function renderCard(d) {
   `;
 }
 
+function renderCard(d) {
+  const url = d.url ? `https://${d.url}` : null;
+  const branchAlias = d.meta?.branchAlias ? `https://${d.meta.branchAlias}` : null;
+  const commitMsg = (d.meta && typeof d.meta === 'object' && d.meta.githubCommitMessage) || null;
+  const branch = d.meta?.githubCommitRef || null;
+  const inspector = d.inspectorUrl || null;
+
+  return `
+    <article class="card">
+      <div class="card-top">
+        <span class="state ${esc(d.state || '')}">${esc(d.state || 'UNKNOWN')}</span>
+        <span class="card-name" title="${esc(d.name)}">${esc(d.name || 'unnamed')}</span>
+        ${d.target ? `<span class="target">${esc(d.target)}</span>` : ''}
+      </div>
+      ${url ? `<a class="card-url" href="${esc(url)}" target="_blank" rel="noopener">${esc(d.url)} ↗</a>` : ''}
+      ${branchAlias ? `<a class="card-url branch-alias" href="${esc(branchAlias)}" target="_blank" rel="noopener" title="Stable branch URL">${esc(d.meta.branchAlias)} ↗</a>` : ''}
+      ${branch ? `<div class="branch-ref">⎇ ${esc(branch)}</div>` : ''}
+      ${commitMsg ? `<div class="branch" title="${esc(commitMsg)}">${esc(commitMsg)}</div>` : ''}
+      <div class="card-meta">
+        <span>🕒 ${esc(fmtTime(d.created || d.createdAt))}</span>
+        ${d.creator && (d.creator.username || d.creator.email)
+          ? `<span>👤 ${esc(d.creator.username || d.creator.email)}</span>` : ''}
+        ${d.source ? `<span>⚡ ${esc(d.source)}</span>` : ''}
+        ${inspector ? `<a class="inspector-link" href="${esc(inspector)}" target="_blank" rel="noopener">🔍 Inspect ↗</a>` : ''}
+      </div>
+    </article>
+  `;
+}
 function dedupeByProject(list) {
   const seen = new Set();
   const out = [];
