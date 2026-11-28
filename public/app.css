@@ -869,3 +869,6 @@ main.landing .card.user        .card-icon { color: var(--accent); }
   background: var(--surface-2);
   flex-shrink: 0;
 }
+[hidden]{
+display:none!important;
+}
