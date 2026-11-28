@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Vercel User — Proxy</title>
+  <style>
+    :root {
+      --bg: #0a0a0a; --surface: #141414; --surface-2: #1c1c1c; --border: #262626;
+      --text: #ededed; --muted: #8f8f8f; --accent: #ffffff;
+      --green: #22c55e; --red: #ef4444; --yellow: #eab308; --blue: #3b82f6;
+      --radius: 8px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; overflow: hidden; }
+    body {
+      display: flex; flex-direction: column;
+      font-family: var(--font); font-size: 13px;
+      color: var(--text); background: var(--bg);
+      -webkit-font-smoothing: antialiased;
+    }
+    header {
+      display: flex; align-items: center; gap: 8px;
+      padding: 8px 12px; border-bottom: 1px solid var(--border);
+      background: var(--surface); flex-shrink: 0;
+    }
+    .logo { width: 22px; height: 22px; border-radius: 50%; background: var(--accent); display: grid; place-items: center; flex-shrink: 0; }
+    .logo svg { width: 12px; height: 12px; fill: #000; }
+    .title { font-size: 13px; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; }
+    .title span { color: var(--muted); font-weight: 400; }
+    nav { margin-left: auto; display: flex; gap: 4px; }
+    nav a {
+      font-size: 11px; color: var(--muted); text-decoration: none;
+      padding: 4px 8px; border-radius: 5px; border: 1px solid transparent;
+    }
+    nav a:hover { color: var(--text); border-color: var(--border); }
+    nav a.active { color: var(--text); background: var(--surface-2); border-color: var(--border); }
+    main { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+    .controls {
+      display: flex; flex-wrap: wrap; gap: 6px;
+      padding: 8px 12px; border-bottom: 1px solid var(--border);
+      background: var(--surface); flex-shrink: 0;
+    }
+    .field { display: flex; flex-direction: column; gap: 3px; flex: 1 1 120px; min-width: 0; }
+    .field label {
+      font-size: 10px; font-weight: 500; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 0.04em;
+    }
+    .field input, .field select {
+      width: 100%; padding: 4px 8px;
+      font-size: 12px; line-height: 18px; font-family: var(--font);
+      color: var(--text); background: var(--bg);
+      border: 1px solid var(--border); border-radius: 6px;
+      outline: none; box-sizing: border-box;
+      -webkit-appearance: none; appearance: none;
+      transition: border-color 0.15s;
+    }
+    .field select {
+      padding-right: 24px;
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%238f8f8f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'/></svg>");
+      background-repeat: no-repeat; background-position: right 8px center; background-size: 10px;
+      cursor: pointer;
+    }
+    .field input:focus, .field select:focus { border-color: var(--muted); }
+    .field input::placeholder { color: #555; }
+    .btn-row { display: flex; gap: 6px; width: 100%; }
+    button {
+      font-family: var(--font); font-size: 12px; font-weight: 500;
+      padding: 6px 14px; border-radius: 6px;
+      border: 1px solid var(--border); background: var(--surface-2);
+      color: var(--text); cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+      display: inline-flex; align-items: center; gap: 5px; justify-content: center;
+    }
+    button:hover { background: #252525; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button.primary { background: var(--accent); color: #000; border-color: var(--accent); flex: 1; }
+    button.primary:hover { background: #d4d4d4; }
+    button.ghost { flex: 0 0 auto; }
+    .status {
+      display: flex; align-items: center; gap: 8px;
+      padding: 5px 12px; font-size: 11px; color: var(--muted);
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); flex-shrink: 0; }
+    .dot.loading { background: var(--yellow); animation: pulse 1s infinite; }
+    .dot.ok { background: var(--green); }
+    .dot.err { background: var(--red); }
+    @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.3;} }
+    .results { flex: 1; min-height: 0; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 6px; -webkit-overflow-scrolling: touch; }
+    .results::-webkit-scrollbar { width: 4px; }
+    .results::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+    .empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: var(--muted); font-size: 12px; text-align: center; padding: 20px; }
+    .empty svg { width: 28px; height: 28px; opacity: 0.4; }
+    .error-msg {
+      font-size: 11px; color: var(--red);
+      background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.2);
+      border-radius: 6px; padding: 8px 10px;
+      font-family: var(--mono); word-break: break-word;
+    }
+    .kv { display: grid; grid-template-columns: 120px 1fr; gap: 4px 10px; font-size: 12px; padding: 8px 10px; }
+    .kv dt { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.03em; }
+    .kv dd { font-family: var(--mono); word-break: break-word; }
+    .avatar { width: 48px; height: 48px; border-radius: 50%; background: var(--surface-2); display: grid; place-items: center; font-size: 18px; font-weight: 600; margin: 8px auto 4px; }
+    .user-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; }
+    footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 12px; font-size: 10px; color: var(--muted); border-top: 1px solid var(--border); background: var(--surface); flex-shrink: 0; }
+    footer a { color: var(--muted); text-decoration: none; }
+    footer a:hover { color: var(--text); }
+    .spinner { width: 12px; height: 12px; border: 1.5px solid rgba(0,0,0,0.2); border-top-color: #000; border-radius: 50%; animation: spin 0.6s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @media (min-width: 640px) { .controls { padding: 10px 16px; } .field { flex: 1 1 160px; } .results { padding: 10px; } .title { font-size: 14px; } }
+    @media (min-width: 1024px) { .controls { display: grid; grid-template-columns: repeat(4, 1fr) auto; align-items: end; } .field { flex: initial; } .btn-row { width: auto; grid-column: 1 / -1; justify-content: flex-end; } button.primary { flex: 0 0 auto; min-width: 120px; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo" aria-hidden="true"><svg viewBox="0 0 76 65" xmlns="http://www.w3.org/2000/svg"><path d="M37.5274 0L75.0548 65H0L37.5274 0Z" /></svg></div>
+    <div class="title">Vercel <span>User</span></div>
+    <nav>
+      <a href="/index.html">Deployments</a>
+      <a href="/projects.html">Projects</a>
+      <a href="/env.html">Env</a>
+      <a href="/user.html" class="active">User</a>
+    </nav>
+  </header>
+
+  <main>
+    <form class="controls" id="controls">
+      <div class="field">
+        <label for="account">Account</label>
+        <select id="account" name="account" required disabled>
+          <option value="">Load accounts…</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="apiKey">API Key</label>
+        <input id="apiKey" name="apiKey" type="password" placeholder="Proxy API key" autocomplete="off" required />
+      </div>
+      <div class="btn-row">
+        <button type="submit" class="primary" id="submitBtn"><span id="submitLabel">Fetch User</span></button>
+        <button type="button" class="ghost" id="jsonBtn" disabled>View JSON</button>
+      </div>
+    </form>
+
+    <div class="status">
+      <span class="dot" id="dot"></span>
+      <span id="statusText">Ready</span>
+    </div>
+
+    <section class="results" id="results">
+      <div class="empty">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-7 8-7s8 3 8 7"/></svg>
+        <div>Enter your API key, select an account, and press Fetch</div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span id="count">—</span>
+    <a href="https://vercel.com/docs/rest-api/reference/endpoints/user" target="_blank" rel="noopener">User API ↗</a>
+  </footer>
+
+  <dialog id="jsonModal" class="modal" aria-labelledby="jsonModalTitle">
+    <div class="modal-shell">
+      <header class="modal-header">
+        <h2 id="jsonModalTitle" class="modal-title">Response JSON</h2>
+        <button type="button" class="icon-btn" id="jsonCopyBtn" title="Copy JSON" aria-label="Copy JSON">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+        </button>
+      </header>
+      <div class="modal-body"><pre id="jsonViewer" class="json-viewer" tabindex="0"></pre></div>
+      <footer class="modal-footer"><button type="button" class="ghost" id="jsonModalClose">Close</button></footer>
+    </div>
+  </dialog>
+
+  <style>
+    .modal { width: min(720px, calc(100vw - 16px)); height: 88dvh; min-height: 88dvh; max-height: 88dvh; padding: 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); overflow: hidden; }
+    .modal::backdrop { background: rgba(0,0,0,0.6); backdrop-filter: blur(2px); }
+    .modal-shell { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+    .modal-header { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--border); background: var(--surface-2); flex-shrink: 0; }
+    .modal-title { font-size: 13px; font-weight: 600; letter-spacing: -0.01em; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .icon-btn { display: inline-grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--muted); cursor: pointer; transition: color 0.15s, border-color 0.15s, background 0.15s; flex-shrink: 0; }
+    .icon-btn:hover { color: var(--text); border-color: var(--muted); background: var(--surface-2); }
+    .icon-btn.copied { color: var(--green); border-color: var(--green); }
+    .modal-body { flex: 1; min-height: 0; overflow: hidden; display: flex; }
+    .json-viewer { flex: 1; min-height: 0; margin: 0; padding: 10px 12px; overflow: auto; font-family: var(--mono); font-size: 11px; line-height: 1.5; color: var(--text); background: var(--bg); white-space: pre; tab-size: 2; -webkit-overflow-scrolling: touch; }
+    .modal-footer { display: flex; align-items: center; justify-content: flex-end; gap: 6px; padding: 8px 12px; border-top: 1px solid var(--border); background: var(--surface-2); flex-shrink: 0; }
+  </style>
+
+  <script>
+    const $ = (s) => document.querySelector(s);
+    const form = $('#controls');
+    const resultsEl = $('#results');
+    const dot = $('#dot');
+    const statusText = $('#statusText');
+    const countEl = $('#count');
+    const submitBtn = $('#submitBtn');
+    const submitLabel = $('#submitLabel');
+    const jsonBtn = $('#jsonBtn');
+    const accountEl = $('#account');
+    const jsonModal = $('#jsonModal');
+    const jsonViewer = $('#jsonViewer');
+    const jsonModalClose = $('#jsonModalClose');
+    const jsonCopyBtn = $('#jsonCopyBtn');
+
+    const API_KEY_STORE = 'vercel_proxy_api_key';
+    const ACCOUNT_STORE = 'vercel_proxy_account';
+
+    let lastData = null;
+
+    function setStatus(kind, text) { dot.className = 'dot ' + kind; statusText.textContent = text; }
+    function esc(s) { return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+    function renderError(msg) {
+      resultsEl.innerHTML = `<div class="error-msg">${esc(msg)}</div>`;
+      countEl.textContent = '—';
+      lastData = null;
+      jsonBtn.disabled = true;
+    }
+
+    async function loadAccounts() {
+      accountEl.disabled = true;
+      accountEl.innerHTML = '<option value="">Loading…</option>';
+      try {
+        const res = await fetch('/api/accounts');
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        const accounts = Array.isArray(data.accounts) ? data.accounts : [];
+        if (!accounts.length) { accountEl.innerHTML = '<option value="">No accounts configured</option>'; return; }
+        accountEl.innerHTML = '<option value="">Select account…</option>' +
+          accounts.map((a) => `<option value="${esc(a)}">${esc(a)}</option>`).join('');
+        accountEl.disabled = false;
+        const saved = localStorage.getItem(ACCOUNT_STORE);
+        if (saved && accounts.includes(saved)) accountEl.value = saved;
+      } catch (err) {
+        console.error(err);
+        accountEl.innerHTML = '<option value="">Failed to load accounts</option>';
+        setStatus('err', 'Could not load accounts');
+      }
+    }
+
+    const savedKey = localStorage.getItem(API_KEY_STORE);
+    if (savedKey) $('#apiKey').value = savedKey;
+    loadAccounts();
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(form);
+      const apiKey = (fd.get('apiKey') || '').toString().trim();
+      const account = (fd.get('account') || '').toString().trim();
+      if (!apiKey) return setStatus('err', 'API key required');
+      if (!account) return setStatus('err', 'Select an account');
+
+      localStorage.setItem(API_KEY_STORE, apiKey);
+      localStorage.setItem(ACCOUNT_STORE, account);
+
+      setStatus('loading', 'Fetching user…');
+      submitBtn.disabled = true;
+      submitLabel.innerHTML = '<span class="spinner"></span>';
+
+      try {
+        const res = await fetch('/api/user', {
+          headers: { 'X-Api-Key': apiKey, 'X-Account': account }
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || data.message || `HTTP ${res.status}`);
+
+        lastData = data;
+        jsonBtn.disabled = false;
+        countEl.textContent = data.user?.username || data.user?.email || 'user';
+
+        const u = data.user || {};
+        const initial = (u.name || u.username || u.email || '?').trim().charAt(0).toUpperCase();
+        resultsEl.innerHTML = `
+          <div class="user-card">
+            <div class="avatar">${esc(initial)}</div>
+            <dl class="kv">
+              <dt>Username</dt><dd>${esc(u.username || '—')}</dd>
+              <dt>Name</dt><dd>${esc(u.name || '—')}</dd>
+              <dt>Email</dt><dd>${esc(u.email || '—')}</dd>
+              <dt>User ID</dt><dd>${esc(u.id || '—')}</dd>
+              <dt>Created</dt><dd>${u.createdAt ? esc(new Date(u.createdAt).toLocaleString()) : '—'}</dd>
+            </dl>
+          </div>`;
+        setStatus('ok', 'User loaded');
+      } catch (err) {
+        console.error(err);
+        renderError(err.message || 'Unknown error');
+        setStatus('err', 'Request failed');
+      } finally {
+        submitBtn.disabled = false;
+        submitLabel.textContent = 'Fetch User';
+      }
+    });
+
+    jsonBtn.addEventListener('click', () => {
+      if (!lastData) return;
+      jsonViewer.textContent = JSON.stringify(lastData, null, 2);
+      jsonModal.showModal();
+    });
+    jsonModalClose.addEventListener('click', () => jsonModal.close());
+    jsonModal.addEventListener('click', (e) => { if (e.target === jsonModal) jsonModal.close(); });
+    jsonCopyBtn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(jsonViewer.textContent || '');
+        jsonCopyBtn.classList.add('copied');
+        setTimeout(() => jsonCopyBtn.classList.remove('copied'), 1200);
+      } catch (err) { console.error(err); }
+    });
+  </script>
+</body>
+</html>
