@@ -473,10 +473,9 @@
     const submitLabel = $('#submitLabel');
     const clearBtn = $('#clearBtn');
 
-    const TOKEN_KEY = 'vercel_proxy_token';
-    const savedToken = localStorage.getItem(TOKEN_KEY);
-    if (savedToken) $('#token').value = savedToken;
-
+    const API_KEY_STORE = 'vercel_proxy_api_key';
+const savedApiKey = localStorage.getItem(API_KEY_STORE);
+if (savedApiKey) $('#apiKey').value = savedApiKey;
     function setStatus(kind, text) {
       dot.className = 'dot ' + kind;
       statusText.textContent = text;
@@ -526,58 +525,58 @@
     }
 
     form.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const fd = new FormData(form);
-      const token = (fd.get('token') || '').toString().trim();
+  e.preventDefault();
+  const fd = new FormData(form);
+  const apiKey = (fd.get('apiKey') || '').toString().trim();
 
-      if (!token) {
-        setStatus('err', 'Token required');
-        return;
-      }
+  if (!apiKey) {
+    setStatus('err', 'API key required');
+    return;
+  }
 
-      localStorage.setItem(TOKEN_KEY, token);
+  localStorage.setItem(API_KEY_STORE, apiKey);
 
-      // Build query — ignore empty fields
-      const params = new URLSearchParams();
-      for (const [k, v] of fd.entries()) {
-        if (k === 'token') continue;
-        const val = (v ?? '').toString().trim();
-        if (val) params.set(k, val);
-      }
+  // Build query — ignore apiKey (sent as header) and empty fields
+  const params = new URLSearchParams();
+  for (const [k, v] of fd.entries()) {
+    if (k === 'apiKey') continue;
+    const val = (v ?? '').toString().trim();
+    if (val) params.set(k, val);
+  }
 
-      setStatus('loading', 'Fetching…');
-      submitBtn.disabled = true;
-      submitLabel.innerHTML = '<span class="spinner"></span>';
+  setStatus('loading', 'Fetching…');
+  submitBtn.disabled = true;
+  submitLabel.innerHTML = '<span class="spinner"></span>';
 
-      try {
-        const res = await fetch(`/api/deployments?${params.toString()}`, {
-          headers: { 'Authorization': `Bearer ${token}` }
-        });
-        const data = await res.json();
-
-        if (!res.ok) {
-          throw new Error(data.error || data.message || `HTTP ${res.status}`);
-        }
-
-        const list = Array.isArray(data.deployments) ? data.deployments : [];
-        countEl.textContent = `${list.length} deployment${list.length === 1 ? '' : 's'}`;
-
-        if (!list.length) {
-          resultsEl.innerHTML = `<div class="empty">No deployments found.</div>`;
-        } else {
-          resultsEl.innerHTML = list.map(renderCard).join('');
-        }
-
-        setStatus('ok', `Fetched ${list.length} deployment${list.length === 1 ? '' : 's'}`);
-      } catch (err) {
-        console.error(err);
-        renderError(err.message || 'Unknown error');
-        setStatus('err', 'Request failed');
-      } finally {
-        submitBtn.disabled = false;
-        submitLabel.textContent = 'Fetch';
-      }
+  try {
+    const res = await fetch(`/api/deployments?${params.toString()}`, {
+      headers: { 'X-Api-Key': apiKey }
     });
+    const data = await res.json();
+
+    if (!res.ok) {
+      throw new Error(data.error || data.message || `HTTP ${res.status}`);
+    }
+
+    const list = Array.isArray(data.deployments) ? data.deployments : [];
+    countEl.textContent = `${list.length} deployment${list.length === 1 ? '' : 's'}`;
+
+    if (!list.length) {
+      resultsEl.innerHTML = `<div class="empty">No deployments found.</div>`;
+    } else {
+      resultsEl.innerHTML = list.map(renderCard).join('');
+    }
+
+    setStatus('ok', `Fetched ${list.length} deployment${list.length === 1 ? '' : 's'}`);
+  } catch (err) {
+    console.error(err);
+    renderError(err.message || 'Unknown error');
+    setStatus('err', 'Request failed');
+  } finally {
+    submitBtn.disabled = false;
+    submitLabel.textContent = 'Fetch';
+  }
+});
 
     clearBtn.addEventListener('click', () => {
       resultsEl.innerHTML = `
