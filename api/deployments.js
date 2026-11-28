@@ -1,14 +1,22 @@
 import { getAccounts, tokenForAccount } from './_accounts.js';
 
 // ---- Paginate through all pages ----
-async function fetchAllPages(baseUrl, token, maxPages = 20) {
+// The parameter is the first-page URL (including any whitelisted query params).
+// Vercel returns a `pagination.next` timestamp; the next page is fetched by
+// setting `until=<next>` on a copy of the same URL.
+async function fetchAllPages(vercelUrl, token, maxPages = 20) {
   const all = [];
-  let url = baseUrl;
+  const seenCursors = new Set();
+  let url = vercelUrl;
   let page = 0;
+
   while (url && page < maxPages) {
     page++;
     const r = await fetch(url, {
-      headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' }
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json'
+      }
     });
     if (!r.ok) {
       const body = await r.text();
@@ -17,13 +25,17 @@ async function fetchAllPages(baseUrl, token, maxPages = 20) {
     const json = await r.json();
     const list = Array.isArray(json.deployments) ? json.deployments : [];
     all.push(...list);
+
     const next = json.pagination && json.pagination.next;
     if (!next || !list.length) break;
-    // Build next URL — Vercel uses `until` cursor
+    if (seenCursors.has(next)) break;   // cursor didn't advance — stop
+    seenCursors.add(next);
+
     const nextUrl = new URL(vercelUrl);
     nextUrl.searchParams.set('until', String(next));
     url = nextUrl.toString();
   }
+
   return all;
 }
 
@@ -96,20 +108,15 @@ export default async function handler(req, res) {
   const queryString = params.toString();
   const vercelUrl = `https://api.vercel.com/v7/deployments${queryString ? `?${queryString}` : ''}`;
 
+  // ---- 5. Fetch all pages, then return combined list ----
   try {
-    const upstream = await fetch(vercelUrl, {
-      method: 'GET',
-      headers: {
-        'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json'
-      }
-    });
-
-    const data = await upstream.json();
-
+    const deployments = await fetchAllPages(vercelUrl, token);
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Cache-Control', 'no-store');
-    return res.status(upstream.status).json(data);
+    return res.status(200).json({
+      deployments,
+      pagination: { total: deployments.length }
+    });
   } catch (err) {
     console.error('Proxy error:', err);
     return res.status(500).json({
