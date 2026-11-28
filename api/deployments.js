@@ -3,7 +3,7 @@ export default async function handler(req, res) {
   if (req.method === 'OPTIONS') {
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Api-Key');
     return res.status(200).end();
   }
 
@@ -11,7 +11,26 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  // Token comes from the client via Authorization header or ?token= query param
+  // ---- 1. Gate: require matching API_KEY before anything else ----
+  const expectedKey = process.env.API_KEY;
+  if (!expectedKey) {
+    // Fail closed: if the server key isn't configured, reject.
+    return res.status(500).json({ error: 'Server misconfigured: API_KEY is not set' });
+  }
+
+  const clientKey =
+    req.headers['x-api-key'] ||
+    (req.headers['authorization'] && req.headers['authorization'].startsWith('ApiKey ')
+      ? req.headers['authorization'].slice(7)
+      : '') ||
+    req.query.api_key ||
+    '';
+
+  if (clientKey !== expectedKey) {
+    return res.status(401).json({ error: 'Unauthorized: invalid API key' });
+  }
+
+  // ---- 2. Token resolution (unchanged) ----
   const authHeader = req.headers['authorization'] || '';
   const token = authHeader.startsWith('Bearer ')
     ? authHeader.slice(7)
@@ -23,7 +42,7 @@ export default async function handler(req, res) {
     });
   }
 
-  // Whitelist of query params forwarded to Vercel API
+  // ---- 3. Forward request ----
   const allowed = [
     'app', 'from', 'limit', 'projectId', 'projectIds', 'target', 'to',
     'users', 'since', 'until', 'state', 'rollbackCandidate', 'branch',
@@ -35,7 +54,6 @@ export default async function handler(req, res) {
     const value = req.query[key];
     if (value === undefined || value === null || value === '') continue;
     if (Array.isArray(value)) {
-      // repeat array items (e.g. projectIds=a&projectIds=b)
       value.forEach((v) => params.append(key, v));
     } else {
       params.append(key, value);
