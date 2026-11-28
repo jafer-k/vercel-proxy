@@ -793,17 +793,19 @@ main.landing .card.user        .card-icon { color: var(--accent); }
   min-height: 0;
   margin: 0;
   padding: 10px 12px;
-  overflow: auto;
+  overflow-x: hidden;          /* no horizontal scrollbar */
+  overflow-y: auto;            /* still scrolls vertically */
   font-family: var(--mono);
   font-size: 11px;
   line-height: 1.5;
   color: var(--text);
   background: var(--bg);
-  white-space: pre;
+  white-space: pre-wrap;       /* wrap long lines instead of scrolling */
+  word-break: break-word;      /* break mid-word if a single token is too long */
+  overflow-wrap: anywhere;     /* strongest break; catches long URLs/SHAs */
   tab-size: 2;
   -webkit-overflow-scrolling: touch;
 }
-
 .json-viewer::-webkit-scrollbar {
   width: 6px;
   height: 6px;
