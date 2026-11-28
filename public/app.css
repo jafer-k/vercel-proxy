@@ -418,7 +418,36 @@ footer a:hover { color: var(--text); }
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* Stable branch alias URL */
+.branch-alias {
+  color: var(--muted);
+  font-size: 10px;
+}
 
+.branch-alias:hover {
+  color: var(--text);
+}
+
+/* Branch ref (e.g. main, feature/foo) */
+.branch-ref {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--yellow);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Inspector link in card-meta */
+.inspector-link {
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.inspector-link:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
 /* ============================================================
    ENV-SPECIFIC
    ============================================================ */
