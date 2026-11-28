@@ -28,15 +28,15 @@
     <label for="apiKey">API Key</label>
     <input id="apiKey" name="apiKey" type="password" placeholder="Proxy API key" autocomplete="off" required />
   </div>
-  <div class="field">
+  <div class="field" hidden>
     <label for="projectId">Project ID</label>
     <input id="projectId" name="projectId" type="text" placeholder="prj_..." />
   </div>
-  <div class="field">
+  <div class="field" hidden>
     <label for="teamId">Team ID</label>
     <input id="teamId" name="teamId" type="text" placeholder="team_..." />
   </div>
-  <div class="field">
+  <div class="field" hidden>
     <label for="target">Target</label>
     <select id="target" name="target">
       <option value="">All</option>
@@ -45,7 +45,7 @@
       <option value="development">Development</option>
     </select>
   </div>
-  <div class="field">
+  <div class="field" hidden>
     <label for="state">State</label>
     <select id="state" name="state">
       <option value="">All</option>
@@ -57,9 +57,9 @@
       <option value="BLOCKED">BLOCKED</option>
     </select>
   </div>
-  <div class="field">
+  <div class="field" hidden>
     <label for="limit">Limit</label>
-    <input id="limit" name="limit" type="number" min="1" max="100" value="20" />
+    <input id="limit" name="limit" type="number" min="1" max="100" value="100" />
   </div>
   <div class="btn-row">
     <button type="submit" class="primary" id="submitBtn">
