@@ -413,6 +413,9 @@
 .field select:focus { border-color: var(--muted); }
 
 .field input::placeholder { color: #555; }
+    header { padding-top: max(8px, env(safe-area-inset-top)); }
+footer { padding-bottom: max(5px, env(safe-area-inset-bottom)); }
+body   { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
   </style>
 </head>
 <body>
