@@ -114,6 +114,7 @@
     @media (min-width: 640px) { .controls { padding: 10px 16px; } .field { flex: 1 1 160px; } .results { padding: 10px; } .title { font-size: 14px; } }
     @media (min-width: 1024px) { .controls { display: grid; grid-template-columns: repeat(4, 1fr) auto; align-items: end; } .field { flex: initial; } .btn-row { width: auto; grid-column: 1 / -1; justify-content: flex-end; } button.primary { flex: 0 0 auto; min-width: 120px; } }
   </style>
+  <link href="css/modal.css" rel="stylesheet">
 </head>
 <body>
   <header>
@@ -175,7 +176,7 @@
       <footer class="modal-footer"><button type="button" class="ghost" id="jsonModalClose">Close</button></footer>
     </div>
   </dialog>
-
+<!--
   <style>
     .modal { width: min(720px, calc(100vw - 16px)); height: 88dvh; min-height: 88dvh; max-height: 88dvh; padding: 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); overflow: hidden; }
     .modal::backdrop { background: rgba(0,0,0,0.6); backdrop-filter: blur(2px); }
@@ -189,7 +190,7 @@
     .json-viewer { flex: 1; min-height: 0; margin: 0; padding: 10px 12px; overflow: auto; font-family: var(--mono); font-size: 11px; line-height: 1.5; color: var(--text); background: var(--bg); white-space: pre; tab-size: 2; -webkit-overflow-scrolling: touch; }
     .modal-footer { display: flex; align-items: center; justify-content: flex-end; gap: 6px; padding: 8px 12px; border-top: 1px solid var(--border); background: var(--surface-2); flex-shrink: 0; }
   </style>
-
+-->
   <script>
     const $ = (s) => document.querySelector(s);
     const form = $('#controls');
