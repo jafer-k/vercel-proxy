@@ -7,6 +7,7 @@ export const $ = (s) => document.querySelector(s);
 
 export const API_KEY_STORE = 'vercel_proxy_api_key';
 export const ACCOUNT_STORE = 'vercel_proxy_account';
+export const PROXY_BASE = 'vercel_proxy_account';
 
 /* ---- Utilities ---- */
 export function esc(s) {
