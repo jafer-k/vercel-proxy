@@ -12,6 +12,7 @@ const $ = (s) => document.querySelector(s);
 const jsonModal = $('#jsonModal');
 const jsonViewer = $('#jsonViewer');
 const jsonModalClose = $('#jsonModalClose');
+const jsonCopyBtn = $('#jsonCopyBtn');
 
 function openJsonModal(data, title = 'Response JSON') {
   $('#jsonModalTitle').textContent = title;
@@ -21,16 +22,38 @@ function openJsonModal(data, title = 'Response JSON') {
   jsonModal.showModal();
 }
 
+jsonCopyBtn.addEventListener('click', async () => {
+  const text = jsonViewer.textContent || '';
+  try {
+    await navigator.clipboard.writeText(text);
+    jsonCopyBtn.classList.add('copied');
+    jsonCopyBtn.setAttribute('title', 'Copied!');
+    setTimeout(() => {
+      jsonCopyBtn.classList.remove('copied');
+      jsonCopyBtn.setAttribute('title', 'Copy JSON');
+    }, 1200);
+  } catch (err) {
+    console.error('Copy failed:', err);
+    // Fallback for insecure contexts / older browsers
+    const range = document.createRange();
+    range.selectNodeContents(jsonViewer);
+    const sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+  }
+});
+
 jsonModalClose.addEventListener('click', () => jsonModal.close());
 
-// Close when clicking the backdrop (dialog itself, not the shell)
 jsonModal.addEventListener('click', (e) => {
   if (e.target === jsonModal) jsonModal.close();
 });
 
-// Optional: reset scroll position each open
-jsonModal.addEventListener('close', () => { jsonViewer.scrollTop = 0; });
-
+jsonModal.addEventListener('close', () => {
+  jsonViewer.scrollTop = 0;
+  jsonCopyBtn.classList.remove('copied');
+  jsonCopyBtn.setAttribute('title', 'Copy JSON');
+});
 
   const API_KEY_STORE = 'vercel_proxy_api_key';
   const ACCOUNT_STORE = 'vercel_proxy_account';
