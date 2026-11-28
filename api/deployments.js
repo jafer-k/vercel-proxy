@@ -1,5 +1,32 @@
 import { getAccounts, tokenForAccount } from './_accounts.js';
 
+// ---- Paginate through all pages ----
+async function fetchAllPages(baseUrl, token, maxPages = 20) {
+  const all = [];
+  let url = baseUrl;
+  let page = 0;
+  while (url && page < maxPages) {
+    page++;
+    const r = await fetch(url, {
+      headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' }
+    });
+    if (!r.ok) {
+      const body = await r.text();
+      throw new Error(`Vercel API ${r.status}: ${body.slice(0, 200)}`);
+    }
+    const json = await r.json();
+    const list = Array.isArray(json.deployments) ? json.deployments : [];
+    all.push(...list);
+    const next = json.pagination && json.pagination.next;
+    if (!next || !list.length) break;
+    // Build next URL — Vercel uses `until` cursor
+    const nextUrl = new URL(vercelUrl);
+    nextUrl.searchParams.set('until', String(next));
+    url = nextUrl.toString();
+  }
+  return all;
+}
+
 export default async function handler(req, res) {
   if (req.method === 'OPTIONS') {
     res.setHeader('Access-Control-Allow-Origin', '*');
