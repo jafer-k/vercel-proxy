@@ -175,6 +175,8 @@ jsonModal.addEventListener('close', () => { jsonViewer.scrollTop = 0; });
      // }
       
       // setStatus('ok', `Fetched ${list.length} deployment${list.length === 1 ? '' : 's'}`);
+
+      openJsonModal(data, `Response · ${account}`);
       
       const list = Array.isArray(data.deployments) ? data.deployments : [];
 // Keep only the latest deployment per project (Vercel returns newest-first).
