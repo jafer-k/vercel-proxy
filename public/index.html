@@ -648,16 +648,36 @@ body   { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-i
 
       if (!res.ok) throw new Error(data.error || data.message || `HTTP ${res.status}`);
 
+      // const list = Array.isArray(data.deployments) ? data.deployments : [];
+      // countEl.textContent = `${list.length} deployment${list.length === 1 ? '' : 's'}`;
+
+      // if (!list.length) {
+      //  resultsEl.innerHTML = `<div class="empty">No deployments found.</div>`;
+      // } else {
+      //  resultsEl.innerHTML = list.map(renderCard).join('');
+     // }
+      
+      // setStatus('ok', `Fetched ${list.length} deployment${list.length === 1 ? '' : 's'}`);
+      
       const list = Array.isArray(data.deployments) ? data.deployments : [];
-      countEl.textContent = `${list.length} deployment${list.length === 1 ? '' : 's'}`;
+// Keep only the latest deployment per project (Vercel returns newest-first).
+const seen = new Set();
+const latestPerProject = [];
+for (const d of list) {
+  const key = d.projectId || d.name || d.uid;
+  if (seen.has(key)) continue;
+  seen.add(key);
+  latestPerProject.push(d);
+}
 
-      if (!list.length) {
-        resultsEl.innerHTML = `<div class="empty">No deployments found.</div>`;
-      } else {
-        resultsEl.innerHTML = list.map(renderCard).join('');
-      }
+countEl.textContent = `${latestPerProject.length} project${latestPerProject.length === 1 ? '' : 's'}`;
 
-      setStatus('ok', `Fetched ${list.length} deployment${list.length === 1 ? '' : 's'}`);
+if (!latestPerProject.length) {
+  resultsEl.innerHTML = `<div class="empty">No deployments found.</div>`;
+} else {
+  resultsEl.innerHTML = latestPerProject.map(renderCard).join('');
+}
+      setStatus('ok', `Showing latest for ${latestPerProject.length} project${latestPerProject.length === 1 ? '' : 's'}`);
     } catch (err) {
       console.error(err);
       renderError(err.message || 'Unknown error');
