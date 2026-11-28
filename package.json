@@ -1,0 +1,13 @@
+{
+  "name": "vercel-proxy",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Vercel Deployments Proxy Server",
+  "scripts": {
+    "dev": "vercel dev",
+    "deploy": "vercel deploy --prod"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
