@@ -106,7 +106,7 @@ form.addEventListener('submit', (e) => {
     onRender(data, account) {
       lastData = data;
       if (jsonBtn) jsonBtn.disabled = false;
-      modal.open(data, `Response · ${account}`);
+      // modal.open(data, `Response · ${account}`);
       const list = Array.isArray(data.deployments) ? data.deployments : [];
       const latest = dedupeByProject(list);
       countEl.textContent = `${latest.length} project${latest.length === 1 ? '' : 's'}`;
