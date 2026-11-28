@@ -11,10 +11,9 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  // ---- 1. Gate: require matching API_KEY before anything else ----
+  // ---- 1. Gate: API key must match process.env.API_KEY ----
   const expectedKey = process.env.API_KEY;
   if (!expectedKey) {
-    // Fail closed: if the server key isn't configured, reject.
     return res.status(500).json({ error: 'Server misconfigured: API_KEY is not set' });
   }
 
@@ -23,23 +22,16 @@ export default async function handler(req, res) {
     (req.headers['authorization'] && req.headers['authorization'].startsWith('ApiKey ')
       ? req.headers['authorization'].slice(7)
       : '') ||
-    req.query.api_key ||
     '';
 
   if (clientKey !== expectedKey) {
     return res.status(401).json({ error: 'Unauthorized: invalid API key' });
   }
 
-  // ---- 2. Token resolution (unchanged) ----
-  const authHeader = req.headers['authorization'] || '';
-  const token = authHeader.startsWith('Bearer ')
-    ? authHeader.slice(7)
-    : (req.query.token || process.env.VERCEL_TOKEN);
-
+  // ---- 2. Vercel token comes from the server environment only ----
+  const token = process.env.VERCEL_TOKEN;
   if (!token) {
-    return res.status(401).json({
-      error: 'Missing Vercel access token. Provide it via Authorization header or VERCEL_TOKEN env var.'
-    });
+    return res.status(500).json({ error: 'Server misconfigured: VERCEL_TOKEN is not set' });
   }
 
   // ---- 3. Forward request ----
