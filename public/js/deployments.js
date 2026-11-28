@@ -1,5 +1,5 @@
 import {
-  $, esc, setStatus, renderError, bootstrapApp, initJsonModal, runSubmit
+  $, esc, PROXY_BASE, setStatus, renderError, bootstrapApp, initJsonModal, runSubmit
 } from './shared.js';
 
 const form = $('#controls');
@@ -100,7 +100,7 @@ bootstrapApp({ apiKeyEl, accountEl, dot, statusText });
 form.addEventListener('submit', (e) => {
   runSubmit(e, {
     form, submitBtn, submitLabel, dot, statusText,
-    endpoint: (params) => `/api/deployments?${params}`,
+    endpoint: (params) => `${PROXY_BASE}/api/deployments?${params}`,
     loadingText: 'Fetching…',
     submitLabelIdle: 'Fetch',
     onRender(data, account) {
