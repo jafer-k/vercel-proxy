@@ -43,6 +43,43 @@ function renderEnvCard(v) {
 
 bootstrapApp({ apiKeyEl, accountEl, dot, statusText });
 
+const projectEl = $('#projectId');
+
+async function loadProjects(apiKey, account) {
+  projectEl.disabled = true;
+  projectEl.innerHTML = '<option value="">Loading…</option>';
+  try {
+    const res = await fetch('/api/projects', {
+      headers: { 'X-Api-Key': apiKey, 'X-Account': account }
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    const list = Array.isArray(data.projects) ? data.projects : [];
+    if (!list.length) {
+      projectEl.innerHTML = '<option value="">No projects</option>';
+      return;
+    }
+    projectEl.innerHTML =
+      '<option value="">Select project…</option>' +
+      list.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
+    projectEl.disabled = false;
+  } catch (err) {
+    console.error(err);
+    projectEl.innerHTML = '<option value="">Failed to load projects</option>';
+  }
+}
+
+// Trigger it whenever the account changes
+accountEl.addEventListener('change', () => {
+  const apiKey = apiKeyEl.value.trim();
+  const account = accountEl.value.trim();
+  if (apiKey && account) loadProjects(apiKey, account);
+});
+
+// Also trigger if both are already filled on load
+if (apiKeyEl.value.trim() && accountEl.value.trim()) {
+  loadProjects(apiKeyEl.value.trim(), accountEl.value.trim());
+}
 form.addEventListener('submit', (e) => {
   runSubmit(e, {
     form, submitBtn, submitLabel, dot, statusText,
