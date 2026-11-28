@@ -43,7 +43,7 @@ function renderProjectCardOLD(p) {
     </article>
   `;
 }
-function renderProjectCard(p) {
+function renderProjectCardOLDONE(p) {
   const latest = p.latestDeployments && p.latestDeployments[0];
   const badge = latest?.readyState
     ? `<span class="badge ${latest.readyState === 'READY' ? 'ready' : 'other'}">${esc(latest.readyState)}</span>`
@@ -72,6 +72,38 @@ function renderProjectCard(p) {
         ${branch ? `<span>⎇ ${esc(branch)}</span>` : ''}
         ${latest?.createdAt ? `<span>🕒 ${esc(new Date(latest.createdAt).toLocaleDateString())}</span>` : ''}
         ${repoUrl ? `<a href="${esc(repoUrl)}" target="_blank" rel="noopener" class="repo-link">🔗 ${esc(p.link.repo)}</a>` : ''}
+        ${p.nodeVersion ? `<span>Node ${esc(p.nodeVersion)}</span>` : ''}
+      </div>
+    </article>
+  `;
+}
+
+function renderProjectCard(p) {
+  const latest = p.latestDeployments && p.latestDeployments[0];
+  const badge = latest?.readyState
+    ? `<span class="badge ${latest.readyState === 'READY' ? 'ready' : 'other'}">${esc(latest.readyState)}</span>`
+    : '';
+
+  const repoUrl = p.link?.org && p.link?.repo
+    ? `https://github.com/${p.link.org}/${p.link.repo}`
+    : null;
+
+  const commitMsg = latest?.meta?.githubCommitMessage || null;
+  const branch = latest?.meta?.githubCommitRef || p.link?.productionBranch || null;
+  const latestUrl = latest?.url ? `https://${latest.url}` : null;
+
+  return `
+    <article class="card">
+      <div class="card-top">
+        <span class="card-name" title="${esc(p.name)}">${esc(p.name || 'unnamed')}</span>
+        ${badge}
+      </div>
+      ${commitMsg ? `<div class="branch" title="${esc(commitMsg)}">${esc(commitMsg)}</div>` : ''}
+      ${latestUrl ? `<a class="card-url" href="${esc(latestUrl)}" target="_blank" rel="noopener">${esc(latest.url)} ↗</a>` : ''}
+      <div class="card-meta">
+        ${branch ? `<span>⎇ ${esc(branch)}</span>` : ''}
+        ${latest?.createdAt ? `<span>🕒 ${esc(new Date(latest.createdAt).toLocaleDateString())}</span>` : ''}
+        ${repoUrl ? `<a class="repo-link" href="${esc(repoUrl)}" target="_blank" rel="noopener">🔗 ${esc(p.link.repo)} ↗</a>` : ''}
         ${p.nodeVersion ? `<span>Node ${esc(p.nodeVersion)}</span>` : ''}
       </div>
     </article>
