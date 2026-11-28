@@ -12,6 +12,7 @@ const submitLabel = $('#submitLabel');
 const accountEl = $('#account');
 const apiKeyEl = $('#apiKey');
 const jsonBtn = $('#jsonBtn');
+const projectEl = $('#projectId');
 
 const modal = initJsonModal({
   modalEl: $('#jsonModal'),
@@ -23,29 +24,12 @@ const modal = initJsonModal({
 
 let lastData = null;
 
-function renderEnvCard(v) {
-  const masked = v.type === 'encrypted' || v.type === 'secret';
-  return `
-    <article class="card">
-      <div class="card-top">
-        <span class="env-key" title="${esc(v.key)}">${esc(v.key || 'unnamed')}</span>
-        ${v.type ? `<span class="env-type">${esc(v.type)}</span>` : ''}
-      </div>
-      ${Array.isArray(v.target) && v.target.length
-        ? `<div class="env-targets">${v.target.map((t) => `<span class="env-target">${esc(t)}</span>`).join('')}</div>`
-        : ''}
-      <div class="env-value ${masked ? 'masked' : ''}">
-        ${masked ? '••••••••' : esc(v.value || '—')}
-      </div>
-    </article>
-  `;
-}
-
-bootstrapApp({ apiKeyEl, accountEl, dot, statusText });
-
-const projectEl = $('#projectId');
-
 async function loadProjects(apiKey, account) {
+  if (!apiKey || !account) {
+    projectEl.disabled = true;
+    projectEl.innerHTML = '<option value="">Load accounts first</option>';
+    return;
+  }
   projectEl.disabled = true;
   projectEl.innerHTML = '<option value="">Loading…</option>';
   try {
@@ -69,17 +53,38 @@ async function loadProjects(apiKey, account) {
   }
 }
 
-// Trigger it whenever the account changes
-accountEl.addEventListener('change', () => {
-  const apiKey = apiKeyEl.value.trim();
-  const account = accountEl.value.trim();
-  if (apiKey && account) loadProjects(apiKey, account);
+bootstrapApp({
+  apiKeyEl, accountEl, dot, statusText,
+  onAccountsLoaded(account) {
+    if (account) loadProjects(apiKeyEl.value.trim(), account);
+  }
 });
 
-// Also trigger if both are already filled on load
-if (apiKeyEl.value.trim() && accountEl.value.trim()) {
-  loadProjects(apiKeyEl.value.trim(), accountEl.value.trim());
+// Re-load projects when the user manually changes the account
+accountEl.addEventListener('change', () => {
+  const k = apiKeyEl.value.trim();
+  const a = accountEl.value.trim();
+  if (k && a) loadProjects(k, a);
+});
+
+function renderEnvCard(v) {
+  const masked = v.type === 'encrypted' || v.type === 'secret' || v.type === 'sensitive';
+  return `
+    <article class="card">
+      <div class="card-top">
+        <span class="env-key" title="${esc(v.key)}">${esc(v.key || 'unnamed')}</span>
+        ${v.type ? `<span class="env-type">${esc(v.type)}</span>` : ''}
+      </div>
+      ${Array.isArray(v.target) && v.target.length
+        ? `<div class="env-targets">${v.target.map((t) => `<span class="env-target">${esc(t)}</span>`).join('')}</div>`
+        : ''}
+      <div class="env-value ${masked ? 'masked' : ''}">
+        ${masked ? '••••••••' : esc(v.value || '—')}
+      </div>
+    </article>
+  `;
 }
+
 form.addEventListener('submit', (e) => {
   runSubmit(e, {
     form, submitBtn, submitLabel, dot, statusText,
@@ -88,7 +93,7 @@ form.addEventListener('submit', (e) => {
     submitLabelIdle: 'Fetch',
     onRender(data, account) {
       lastData = data;
-      jsonBtn.disabled = false;
+      if (jsonBtn) jsonBtn.disabled = false;
       modal.open(data, `Response · ${account}`);
       const list = Array.isArray(data.envs) ? data.envs : [];
       countEl.textContent = `${list.length} var${list.length === 1 ? '' : 's'}`;
@@ -104,6 +109,8 @@ form.addEventListener('submit', (e) => {
   });
 });
 
-jsonBtn.addEventListener('click', () => {
-  if (lastData) modal.open(lastData);
-});
+if (jsonBtn) {
+  jsonBtn.addEventListener('click', () => {
+    if (lastData) modal.open(lastData);
+  });
+}
