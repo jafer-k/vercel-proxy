@@ -29,9 +29,9 @@ export default async function handler(req, res) {
   }
 
   // ---- 2. Vercel token comes from the server environment only ----
-  const token = process.env.VERCEL_TOKEN;
+  const token = process.env.MY_VERCEL_TOKEN;
   if (!token) {
-    return res.status(500).json({ error: 'Server misconfigured: VERCEL_TOKEN is not set' });
+    return res.status(500).json({ error: 'Server misconfigured: MY_VERCEL_TOKEN is not set' });
   }
 
   // ---- 3. Forward request ----
