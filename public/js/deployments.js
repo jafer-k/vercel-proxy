@@ -105,6 +105,10 @@ form.addEventListener('submit', (e) => {
     submitLabelIdle: 'Fetch',
     onRender(data, account) {
       lastData = data;
+      lastData = {
+    deployments: latest,
+    pagination: { total: latest.length, rawTotal: list.length }
+  };
       if (jsonBtn) jsonBtn.disabled = false;
       // modal.open(data, `Response · ${account}`);
       const list = Array.isArray(data.deployments) ? data.deployments : [];
