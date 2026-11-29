@@ -67,7 +67,7 @@ accountEl.addEventListener('change', () => {
   if (k && a) loadProjects(k, a);
 });
 
-function renderEnvCardOLD(v) {
+function renderEnvCard(v) {
   const masked = v.type === 'encrypted' || v.type === 'secret' || v.type === 'sensitive';
   return `
     <article class="card">
@@ -85,34 +85,7 @@ function renderEnvCardOLD(v) {
   `;
 }
 
-function renderEnvCard(v) {
-  const isEmpty = !v.value || v.value === '';
-  const isSensitive = v.type === 'sensitive';
-  const isDecrypted = !isEmpty && (v.type === 'encrypted' || v.type === 'plain');
 
-  let display;
-  if (isSensitive) {
-    display = '<span class="env-value masked">•••••••• (sensitive)</span>';
-  } else if (isEmpty) {
-    display = '<span class="env-value masked">(empty)</span>';
-  } else {
-    display = `<span class="env-value">${esc(v.value)}</span>`;
-  }
-
-  return `
-    <article class="card">
-      <div class="card-top">
-        <span class="env-key" title="${esc(v.key)}">${esc(v.key || 'unnamed')}</span>
-        ${v.type ? `<span class="env-type ${esc(v.type)}">${esc(v.type)}</span>` : ''}
-      </div>
-      ${Array.isArray(v.target) && v.target.length
-        ? `<div class="env-targets">${v.target.map((t) => `<span class="env-target">${esc(t)}</span>`).join('')}</div>`
-        : ''}
-      <div class="env-value">${display}</div>
-      ${v.lastEditedByDisplayName ? `<div class="env-meta">✎ ${esc(v.lastEditedByDisplayName)} · ${v.updatedAt ? esc(new Date(v.updatedAt).toLocaleDateString()) : '—'}</div>` : ''}
-    </article>
-  `;
-}
 form.addEventListener('submit', (e) => {
   runSubmit(e, {
     form, submitBtn, submitLabel, dot, statusText,
