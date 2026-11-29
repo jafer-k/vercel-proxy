@@ -33,28 +33,6 @@ function fmtTime(ms) {
   });
 }
 
-function renderCardOLD(d) {
-  const url = d.url ? `https://${d.url}` : null;
-  const commitMsg = (d.meta && typeof d.meta === 'object' && d.meta.githubCommitMessage) || null;
-  return `
-    <article class="card">
-      <div class="card-top">
-        <span class="state ${esc(d.state || '')}">${esc(d.state || 'UNKNOWN')}</span>
-        <span class="card-name" title="${esc(d.name)}">${esc(d.name || 'unnamed')}</span>
-        ${d.target ? `<span class="target">${esc(d.target)}</span>` : ''}
-      </div>
-      ${url ? `<a class="card-url" href="${esc(url)}" target="_blank" rel="noopener">${esc(d.url)} ↗</a>` : ''}
-      ${commitMsg ? `<div class="branch" title="${esc(commitMsg)}">${esc(commitMsg)}</div>` : ''}
-      <div class="card-meta">
-        <span>🕒 ${esc(fmtTime(d.created || d.createdAt))}</span>
-        ${d.creator && (d.creator.username || d.creator.email)
-          ? `<span>👤 ${esc(d.creator.username || d.creator.email)}</span>` : ''}
-        ${d.source ? `<span>⚡ ${esc(d.source)}</span>` : ''}
-      </div>
-    </article>
-  `;
-}
-
 function renderCard(d) {
   const url = d.url ? `https://${d.url}` : null;
   const branchAlias = d.meta?.branchAlias ? `https://${d.meta.branchAlias}` : null;
@@ -83,6 +61,7 @@ function renderCard(d) {
     </article>
   `;
 }
+
 function dedupeByProject(list) {
   const seen = new Set();
   const out = [];
@@ -104,15 +83,15 @@ form.addEventListener('submit', (e) => {
     loadingText: 'Fetching…',
     submitLabelIdle: 'Fetch',
     onRender(data, account) {
-      lastData = data;
-      lastData = {
-    deployments: latest,
-    pagination: { total: latest.length, rawTotal: list.length }
-  };
-      if (jsonBtn) jsonBtn.disabled = false;
-      // modal.open(data, `Response · ${account}`);
       const list = Array.isArray(data.deployments) ? data.deployments : [];
       const latest = dedupeByProject(list);
+
+      lastData = {
+        deployments: latest,
+        pagination: { total: latest.length, rawTotal: list.length }
+      };
+      if (jsonBtn) jsonBtn.disabled = false;
+
       countEl.textContent = `${latest.length} project${latest.length === 1 ? '' : 's'}`;
       resultsEl.innerHTML = latest.length
         ? latest.map(renderCard).join('')
@@ -122,13 +101,15 @@ form.addEventListener('submit', (e) => {
     onError(err) {
       renderError(err.message || 'Unknown error', { resultsEl, countEl, countLabel: '0 deployments', jsonBtn });
       setStatus('err', 'Request failed', { dot, statusText });
+      lastData = null;
+      if (jsonBtn) jsonBtn.disabled = true;
     }
   });
 });
 
 if (jsonBtn) {
   jsonBtn.addEventListener('click', () => {
-    if (lastData) modal.open(lastData);
+    if (lastData) modal.open(lastData, 'Response JSON');
   });
 }
 
