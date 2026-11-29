@@ -76,5 +76,73 @@
     <span>Select a section</span>
     <a href="https://vercel.com/docs/rest-api" target="_blank" rel="noopener">Vercel API Docs ↗</a>
   </footer>
+  <script>
+  function validateUrlExpiration(url) {
+  try {
+    // Parse the URL
+    const parsedUrl = new URL(url);
+    
+    // Get the x-expires parameter (Unix timestamp in seconds)
+    const expiresParam = parsedUrl.searchParams.get('x-expires');
+    
+    if (!expiresParam) {
+      return { status: 'no-expiration', daysDifference: null };
+    }
+    
+    const expirationTimestamp = parseInt(expiresParam, 10);
+    
+    if (isNaN(expirationTimestamp)) {
+      return { status: 'invalid-expiration', daysDifference: null };
+    }
+    
+    // Convert expiration to milliseconds and create date objects
+    const expirationDate = new Date(expirationTimestamp * 1000);
+    const now = new Date();
+    
+    // Normalize both dates to midnight (start of day) for accurate day diff
+    const startOfExpiration = new Date(
+      expirationDate.getFullYear(),
+      expirationDate.getMonth(),
+      expirationDate.getDate()
+    );
+    const startOfToday = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate()
+    );
+    
+    // Calculate difference in days
+    const msPerDay = 24 * 60 * 60 * 1000;
+    const daysDifference = Math.round(
+      (startOfExpiration - startOfToday) / msPerDay
+    );
+    
+    // Determine status
+    let status;
+    if (daysDifference < 0) {
+      status = 'expired';
+    } else if (daysDifference === 0) {
+      status = 'to expire today';
+    } else {
+      status = 'not expired';
+    }
+    
+    return {
+      status,
+      daysDifference,          // negative = expired, 0 = today, positive = days remaining
+      expirationDate: expirationDate.toISOString(),
+    };
+  } catch (error) {
+    return { status: 'invalid-url', daysDifference: null, error: error.message };
+  }
+}
+
+// Example usage
+const CoverImage = "https://p16-common-sign.tiktokcdn.com/tos-alisg-p-0037/oQS77XmLBI6q3ixcAJiBq9IsvAfF1vAIi1wOCU~tplv-tiktokx-origin.image?dr=14566&x-expires=1795928400&x-signature=WNWs%2FwH45nYFwNl0FNOlbJ664s8%3D&idc=my&ps=13740610&shcp=7996dd0b&shp=e43adb81&t=4d5b0474";
+
+const result = validateUrlExpiration(CoverImage);
+console.log(result);
+// Example output: { status: 'not expired', daysDifference: 1234, expirationDate: '2026-11-29T00:00:00.000Z' }
+  </script>
 </body>
 </html>
