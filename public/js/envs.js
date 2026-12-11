@@ -87,18 +87,26 @@ function hasValue(v) {
 
 /* ---------- rendering ---------- */
 function renderEnvCard(v) {
-  const isSecret   = classifyVar(v) === 'secret';
-  const valueKnown = hasValue(v);
-  const isRevealed = revealed.has(v.key);
+  const isSecret    = classifyVar(v) === 'secret';
+  const isSensitive = v.sensitive === true || String(v.type || '').toLowerCase() === 'sensitive';
+  const valueKnown  = typeof v.value === 'string' && v.value.length > 0;
+  const isRevealed  = revealed.has(v.key);
 
   let valueHtml;
-  let actions   = '';
+  let actions = '';
 
   if (!valueKnown) {
-    // Encrypted/sensitive but Vercel refused to return plaintext (e.g. truly sensitive vars).
-    valueHtml = isSecret
-      ? `<span class="env-value-empty" title="Vercel will not return this value even with decrypt=true">•••••••• <em>not retrievable</em></span>`
-      : `<span class="env-value-empty">—</span>`;
+    if (isSensitive) {
+      // Vercel NEVER decrypts sensitive vars via API — decrypt=true is silently ignored.
+      valueHtml = `<span class="env-value-empty" title="sensitive variables cannot be decrypted via the API">
+        •••••••• <em>sensitive · not retrievable</em></span>`;
+    } else if (isSecret) {
+      // Encrypted but not sensitive — decrypt=true failed for some other reason.
+      valueHtml = `<span class="env-value-empty" title="decrypt=true was requested but Vercel returned no value">
+        •••••••• <em>not decrypted</em></span>`;
+    } else {
+      valueHtml = `<span class="env-value-empty">— <em>empty</em></span>`;
+    }
   } else if (isSecret && !isRevealed) {
     valueHtml = `<span class="env-value-mask">••••••••</span>`;
     actions += `<button type="button" class="mini ghost" data-act="reveal" data-key="${esc(v.key)}">Reveal</button>`;
@@ -117,7 +125,7 @@ function renderEnvCard(v) {
       <div class="card-top">
         <span class="env-key" title="${esc(v.key)}">${esc(v.key || 'unnamed')}</span>
         ${v.type ? `<span class="env-type">${esc(v.type)}</span>` : ''}
-        ${v.sensitive ? `<span class="env-flag" title="Sensitive">S</span>` : ''}
+        ${isSensitive ? `<span class="env-flag" title="Sensitive — cannot be decrypted">S</span>` : ''}
       </div>
       ${Array.isArray(v.target) && v.target.length
         ? `<div class="env-targets">${v.target.map((t) => `<span class="env-target">${esc(t)}</span>`).join('')}</div>`
