@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Vercel Env — Proxy</title>
+  <link href="app.css" rel="stylesheet">
+  <style>
+    /* Additions for decrypt support — keep or move into app.css */
+    .card-foot { display:flex; gap:4px; margin-top:6px; }
+    .mini { padding:3px 8px; font-size:11px; border-radius:4px; cursor:pointer; }
+    .mini.ghost { background:transparent; border:1px solid var(--border, #e2e8f0); color:var(--muted, #64748b); }
+    .mini.ghost:hover:not(:disabled) { background:var(--panel-hover, #f1f5f9); color:var(--text, #0f172a); }
+    .mini:disabled { opacity:.5; cursor:not-allowed; }
+    .env-value-mask { letter-spacing:.15em; color:var(--muted, #64748b); }
+    .env-value-empty { color:var(--muted, #64748b); font-style:italic; font-size:11px; }
+    .env-value-code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size:11px; word-break:break-all; }
+    .env-flag { font-size:9px; font-weight:700; padding:1px 5px; border-radius:999px; background:#fef3c7; color:#b45309; }
+    .card.is-secret .env-key { color:#b45309; }
+    .field.decrypt-field { grid-column: 1 / -1; }
+    .field.decrypt-field label { display:flex; align-items:center; gap:6px; cursor:pointer; }
+    .field.decrypt-field input[type="checkbox"] { width:auto; }
+    .field .hint { display:block; font-size:10px; color:var(--muted, #64748b); margin-top:2px; }
+    .field .hint.warn { color:#b45309; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo" aria-hidden="true"><svg viewBox="0 0 76 65" xmlns="http://www.w3.org/2000/svg"><path d="M37.5274 0L75.0548 65H0L37.5274 0Z" /></svg></div>
+    <div class="title">Vercel <span>Env</span></div>
+    <nav>
+      <a href="/index.html">Deployments</a>
+      <a href="/projects.html">Projects</a>
+      <a href="/env.html" class="active">Env</a>
+      <a href="/user.html">User</a>
+    </nav>
+  </header>
+
+  <main>
+    <form class="controls" id="controls">
+      <div class="field">
+        <label for="account">Account</label>
+        <select id="account" name="account" required disabled><option value="">Load accounts…</option></select>
+      </div>
+      <div class="field">
+        <label for="apiKey">API Key</label>
+        <input id="apiKey" name="apiKey" type="password" placeholder="Proxy API key" autocomplete="off" required />
+      </div>
+      <div class="field">
+        <label for="projectId">Project</label>
+        <select id="projectId" name="projectId" required disabled>
+          <option value="">Load projects…</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="search">Search</label>
+        <input id="search" name="search" type="text" placeholder="Variable name" />
+      </div>
+      <div class="field">
+        <label for="teamId">Team ID</label>
+        <input id="teamId" name="teamId" type="text" placeholder="team_..." />
+      </div>
+
+      <div class="field decrypt-field">
+        <label for="decrypt">
+          <input type="checkbox" id="decrypt" name="decrypt" value="true" />
+          Decrypt secret values
+        </label>
+        <span class="hint warn">Reveals plaintext secrets via Vercel API — only on trusted networks.</span>
+      </div>
+
+      <div class="btn-row">
+        <button type="submit" class="primary" id="submitBtn"><span id="submitLabel">Fetch</span></button>
+        <button type="button" class="ghost" id="jsonBtn" disabled>View JSON</button>
+      </div>
+    </form>
+
+    <div class="status">
+      <span class="dot" id="dot"></span>
+      <span id="statusText">Ready</span>
+    </div>
+
+    <section class="results" id="results">
+      <div class="empty">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3v18M3 12h18"/></svg>
+        <div>Enter your API key, select an account, and press Fetch</div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span class="count" id="count">0 vars</span>
+    <a href="https://vercel.com/docs/rest-api/reference/endpoints/environment-variables" target="_blank" rel="noopener">Env API ↗</a>
+  </footer>
+
+  <dialog id="jsonModal" class="modal" aria-labelledby="jsonModalTitle">
+    <div class="modal-shell">
+      <header class="modal-header">
+        <h2 id="jsonModalTitle" class="modal-title">Response JSON</h2>
+        <button type="button" class="icon-btn" id="jsonCopyBtn" title="Copy JSON" aria-label="Copy JSON">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+        </button>
+      </header>
+      <div class="modal-body"><pre id="jsonViewer" class="json-viewer" tabindex="0"></pre></div>
+      <footer class="modal-footer"><button type="button" class="ghost" id="jsonModalClose">Close</button></footer>
+    </div>
+  </dialog>
+  <script type="module" src="js/envs.js"></script>
+</body>
+</html>
