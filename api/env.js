@@ -1,16 +1,14 @@
 import { getAccounts, tokenForAccount } from './_accounts.js';
 
 export default async function handler(req, res) {
-  if (req.method === 'OPTIONS') {
-    res.setHeader('Access-Control-Allow-Origin', '*');
-    res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Api-Key, X-Account');
-    return res.status(200).end();
-  }
+  // ---- CORS first: applies to EVERY response, including errors ----
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Api-Key, X-Account');
+  res.setHeader('Cache-Control', 'no-store');
 
-  if (req.method !== 'GET') {
-    return res.status(405).json({ error: 'Method not allowed' });
-  }
+  if (req.method === 'OPTIONS') return res.status(200).end();
+  if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
 
   const expectedKey = process.env.API_KEY;
   if (!expectedKey) {
@@ -29,9 +27,7 @@ export default async function handler(req, res) {
   }
 
   const account = String(req.headers['x-account'] || '').trim();
-  if (!account) {
-    return res.status(400).json({ error: 'Missing X-Account header' });
-  }
+  if (!account) return res.status(400).json({ error: 'Missing X-Account header' });
 
   const allowedAccounts = getAccounts();
   if (!allowedAccounts.includes(account)) {
@@ -45,9 +41,7 @@ export default async function handler(req, res) {
 
   // projectId is required — it moves to the path
   const projectId = String(req.query.projectId || '').trim();
-  if (!projectId) {
-    return res.status(400).json({ error: 'projectId is required' });
-  }
+  if (!projectId) return res.status(400).json({ error: 'projectId is required' });
 
   const allowedParams = [
     'search', 'ids', 'exclude_ids',
@@ -58,13 +52,10 @@ export default async function handler(req, res) {
   for (const key of allowedParams) {
     const value = req.query[key];
     if (value === undefined || value === null || value === '') continue;
-    if (Array.isArray(value)) {
-      value.forEach((v) => params.append(key, v));
-    } else {
-      params.append(key, value);
-    }
+    if (Array.isArray(value)) value.forEach((v) => params.append(key, v));
+    else params.append(key, value);
   }
-  
+
   const queryString = params.toString();
   const vercelUrl = `https://api.vercel.com/v9/projects/${encodeURIComponent(projectId)}/env${queryString ? `?${queryString}` : ''}`;
 
@@ -78,9 +69,6 @@ export default async function handler(req, res) {
     });
 
     const data = await upstream.json();
-
-    res.setHeader('Access-Control-Allow-Origin', '*');
-    res.setHeader('Cache-Control', 'no-store');
     return res.status(upstream.status).json(data);
   } catch (err) {
     console.error('Proxy error:', err);
