@@ -175,7 +175,7 @@ resultsEl.addEventListener('click', async (e) => {
 form.addEventListener('submit', (e) => {
   runSubmit(e, {
     form, submitBtn, submitLabel, dot, statusText,
-    endpoint: (params) => `/api/env?${params}`,
+    endpoint: (params) => `/api/envs?${params}`,
     loadingText: decryptEl?.checked
       ? 'Fetching & decrypting env vars…'
       : 'Fetching env vars…',
