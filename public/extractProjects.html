@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Vercel Projects — Extractor</title>
+  <link href="app.css" rel="stylesheet">
+</head>
+<body>
+  <header>
+    <div class="logo" aria-hidden="true"><svg viewBox="0 0 76 65" xmlns="http://www.w3.org/2000/svg"><path d="M37.5274 0L75.0548 65H0L37.5274 0Z" /></svg></div>
+    <div class="title">Vercel <span>Projects</span></div>
+    <nav>
+      <a href="/index.html">Deployments</a>
+      <a href="/projects.html" class="active">Projects</a>
+      <a href="/env.html">Env</a>
+      <a href="/user.html">User</a>
+    </nav>
+  </header>
+
+  <main>
+    <form class="controls" id="controls">
+      <div class="field">
+        <label for="account">Account</label>
+        <select id="account" name="account" required disabled><option value="">Load accounts…</option></select>
+      </div>
+      <div class="field">
+        <label for="apiKey">API Key</label>
+        <input id="apiKey" name="apiKey" type="password" placeholder="Proxy API key" autocomplete="off" required />
+      </div>
+      <div class="field">
+        <label for="search">Search</label>
+        <input id="search" name="search" type="text" placeholder="Project name" />
+      </div>
+      <div class="field">
+        <label for="limit">Limit</label>
+        <input id="limit" name="limit" type="number" min="1" max="100" value="100" />
+      </div>
+      <div class="btn-row">
+        <button type="submit" class="primary" id="submitBtn"><span id="submitLabel">Fetch</span></button>
+        <button type="button" class="ghost" id="jsonBtn" disabled>View JSON</button>
+      </div>
+    </form>
+
+    <div class="status">
+      <span class="dot" id="dot"></span>
+      <span id="statusText">Ready</span>
+    </div>
+
+    <section class="results" id="results">
+      <div class="empty">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>
+        <div>Enter your API key, select an account, and press Fetch</div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span class="count" id="count">0 projects</span>
+    <a href="https://vercel.com/docs/rest-api/reference/endpoints/projects" target="_blank" rel="noopener">Projects API ↗</a>
+  </footer>
+
+  <dialog id="jsonModal" class="modal" aria-labelledby="jsonModalTitle">
+    <div class="modal-shell">
+      <header class="modal-header">
+        <h2 id="jsonModalTitle" class="modal-title">Response JSON</h2>
+        <button type="button" class="icon-btn" id="jsonCopyBtn" title="Copy JSON" aria-label="Copy JSON">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+        </button>
+      </header>
+      <div class="modal-body"><pre id="jsonViewer" class="json-viewer" tabindex="0"></pre></div>
+      <footer class="modal-footer"><button type="button" class="ghost" id="jsonModalClose">Close</button></footer>
+    </div>
+  </dialog>
+  
+<script type="module">
+import {
+  extractProjects,
+  flattenProject,
+  flattenProjects,
+  toSqliteRows,
+} from './js/extractProjects.js';
+
+import {
+  $, esc, setStatus, renderError, bootstrapApp, initJsonModal, runSubmit
+} from './js/shared.js';
+
+/* ---------- refs ---------- */
+const form       = $('#controls');
+const resultsEl  = $('#results');
+const dot        = $('#dot');
+const statusText = $('#statusText');
+const countEl    = $('#count');
+const submitBtn  = $('#submitBtn');
+const submitLabel= $('#submitLabel');
+const accountEl  = $('#account');
+const apiKeyEl   = $('#apiKey');
+const jsonBtn    = $('#jsonBtn');
+
+/* ---------- modal ---------- */
+const modal = initJsonModal({
+  modalEl:  $('#jsonModal'),
+  viewerEl: $('#jsonViewer'),
+  copyBtn:  $('#jsonCopyBtn'),
+  closeBtn: $('#jsonModalClose'),
+  titleEl:  $('#jsonModalTitle')
+});
+
+/* ---------- state ---------- */
+let lastRawResponse = null;   // raw /api/projects payload
+let lastFlatRows    = [];     // extracted + flattened
+
+/* ---------- bootstrap: restore key + load accounts ---------- */
+bootstrapApp({ apiKeyEl, accountEl, dot, statusText });
+
+/* ---------- rendering ---------- */
+function statBar(rows) {
+  const total     = rows.length;
+  const live      = rows.filter(r => r.hasDeployments).length;
+  const withRepo  = rows.filter(r => r.repo).length;
+  const withAlias = rows.filter(r => r.alias).length;
+  const withEnv   = rows.filter(r => r.env?.length).length;
+
+  return `
+    <div class="card" style="animation:none">
+      <div class="card-meta" style="justify-content:space-between">
+        <span><b>${total}</b> projects</span>
+        <span><b>${live}</b> live</span>
+        <span><b>${withRepo}</b> linked</span>
+        <span><b>${withAlias}</b> alias</span>
+        <span><b>${withEnv}</b> with env</span>
+      </div>
+    </div>
+  `;
+}
+
+function projectCard(row) {
+  const repoHref = row.org && row.repo
+    ? `https://github.com/${encodeURIComponent(row.org)}/${encodeURIComponent(row.repo)}`
+    : null;
+  const aliasHref = row.alias ? `https://${row.alias}` : null;
+
+  return `
+    <article class="card">
+      <div class="card-top">
+        ${row.hasDeployments ? '<span class="live-dot" title="Live"></span>' : ''}
+        <span class="card-name" title="${esc(row.name || row.projectId || '')}">${esc(row.name || row.projectId || 'unnamed')}</span>
+        ${row.hasDeployments
+          ? '<span class="badge ready">Live</span>'
+          : '<span class="badge other">Idle</span>'}
+      </div>
+      <div class="card-meta">
+        ${row.projectId ? `<span title="ID">${esc(row.projectId)}</span>` : ''}
+        ${aliasHref ? `<a class="card-url" href="${aliasHref}" target="_blank" rel="noopener">${esc(row.alias)}</a>` : ''}
+        ${repoHref ? `<a class="repo-link" href="${repoHref}" target="_blank" rel="noopener">${esc(row.org)}/${esc(row.repo)}</a>` : ''}
+        ${row.username ? `<span>@${esc(row.username)}</span>` : ''}
+      </div>
+    </article>
+  `;
+}
+
+function renderResults() {
+  countEl.textContent = `${lastFlatRows.length} project${lastFlatRows.length === 1 ? '' : 's'}`;
+  if (!lastFlatRows.length) {
+    resultsEl.innerHTML = '<div class="empty"><div>No projects found.</div></div>';
+    return;
+  }
+  resultsEl.innerHTML = statBar(lastFlatRows) + lastFlatRows.map(projectCard).join('');
+}
+
+/* ---------- submit ---------- */
+form.addEventListener('submit', (e) => {
+  runSubmit(e, {
+    form, submitBtn, submitLabel, dot, statusText,
+
+    // Proxy endpoint — change to '/api/project' if yours is singular.
+    endpoint: (params) => `/api/projects${params ? `?${params}` : ''}`,
+    loadingText: 'Fetching projects…',
+    submitLabelIdle: 'Fetch',
+
+    // Only send whitelisted query params (search + limit)
+    buildParams: (fd) => {
+      const out = new URLSearchParams();
+      for (const [k, v] of fd.entries()) {
+        if (k === 'apiKey' || k === 'account') continue;
+        const s = (v ?? '').toString().trim();
+        if (s) out.set(k, s);
+      }
+      return out.toString();
+    },
+
+    onRender(data, account) {
+      lastRawResponse = data;
+      if (jsonBtn) jsonBtn.disabled = false;
+
+      // 1) /api/projects returns { projects: [...] }
+      const raw = Array.isArray(data?.projects) ? data.projects : [];
+
+      // 2) extractProjects respects your top-level field whitelist
+      const nested = extractProjects({ projects: raw });
+
+      // 3) flatten each row into a single-level SQLite-friendly object
+      lastFlatRows = nested.map(flattenProject);
+
+      renderResults();
+      setStatus(
+        'ok',
+        `Fetched ${lastFlatRows.length} project${lastFlatRows.length === 1 ? '' : 's'} · ${account}`,
+        { dot, statusText }
+      );
+    },
+
+    onError(err) {
+      lastRawResponse = null;
+      lastFlatRows = [];
+      renderError(err.message || 'Unknown error', {
+        resultsEl, countEl, countLabel: '0 projects', jsonBtn
+      });
+      setStatus('err', 'Request failed', { dot, statusText });
+    }
+  });
+});
+
+/* ---------- JSON view: flat extracted output ---------- */
+if (jsonBtn) {
+  jsonBtn.addEventListener('click', () => {
+    if (!lastFlatRows.length) return;
+    modal.open(
+      { count: lastFlatRows.length, projects: lastFlatRows },
+      'Projects · extracted (flat)'
+    );
+  });
+}
+</script>
+</body>
+</html>
