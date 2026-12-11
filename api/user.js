@@ -1,16 +1,14 @@
 import { getAccounts, tokenForAccount } from './_accounts.js';
 
 export default async function handler(req, res) {
-  if (req.method === 'OPTIONS') {
-    res.setHeader('Access-Control-Allow-Origin', '*');
-    res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Api-Key, X-Account');
-    return res.status(200).end();
-  }
+  // ---- CORS first: applies to EVERY response, including errors ----
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Api-Key, X-Account');
+  res.setHeader('Cache-Control', 'no-store');
 
-  if (req.method !== 'GET') {
-    return res.status(405).json({ error: 'Method not allowed' });
-  }
+  if (req.method === 'OPTIONS') return res.status(200).end();
+  if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
 
   const expectedKey = process.env.API_KEY;
   if (!expectedKey) {
@@ -29,9 +27,7 @@ export default async function handler(req, res) {
   }
 
   const account = String(req.headers['x-account'] || '').trim();
-  if (!account) {
-    return res.status(400).json({ error: 'Missing X-Account header' });
-  }
+  if (!account) return res.status(400).json({ error: 'Missing X-Account header' });
 
   const allowedAccounts = getAccounts();
   if (!allowedAccounts.includes(account)) {
@@ -53,15 +49,9 @@ export default async function handler(req, res) {
     });
 
     const data = await upstream.json();
-
-    res.setHeader('Access-Control-Allow-Origin', '*');
-    res.setHeader('Cache-Control', 'no-store');
     return res.status(upstream.status).json(data);
   } catch (err) {
     console.error('Proxy error:', err);
-    return res.status(500).json({
-      error: 'Failed to fetch user',
-      detail: err.message
-    });
+    return res.status(500).json({ error: 'Failed to fetch user', detail: err.message });
   }
 }
