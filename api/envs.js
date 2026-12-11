@@ -43,7 +43,6 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: `Server misconfigured: ${envName} is not set` });
   }
 
-  // projectId is required — it moves to the path
   const projectId = String(req.query.projectId || '').trim();
   if (!projectId) {
     return res.status(400).json({ error: 'projectId is required' });
@@ -74,8 +73,8 @@ export default async function handler(req, res) {
   }
 
   const queryString = params.toString();
-  // v10 is the current endpoint; v9 also supports decrypt if you must pin it.
-  const vercelUrl = `https://api.vercel.com/v10/projects/${encodeURIComponent(projectId)}/env${queryString ? `?${queryString}` : ''}`;
+  // ⚠️ v9, not v10 — v10 does not exist for /env.
+  const vercelUrl = `https://api.vercel.com/v9/projects/${encodeURIComponent(projectId)}/env${queryString ? `?${queryString}` : ''}`;
 
   try {
     const upstream = await fetch(vercelUrl, {
